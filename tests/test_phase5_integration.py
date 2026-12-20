@@ -116,7 +116,7 @@ def test_gate_rejects_bad_docs(tree, design_repo, doc, status):
 def test_readme_names_phase5_features(repo_root):
     text = (repo_root / "README.md").read_text(encoding="utf-8").lower()
     for needle in ("triage", "skip", "light", "full", "checklist", "availability", "spec coverage",
-                   "swift", "phase 4"):
+                   "swift"):
         assert needle in text, needle
 
 

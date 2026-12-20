@@ -2,6 +2,41 @@
 
 Code Designer adds a design stage to the superpowers brainstorm then plan workflow, as native plugins for Claude Code and Codex. Before a feature is planned it analyzes the existing codebase and designs the change with GoF patterns and SOLID/KISS/DRY, citing code evidence, so a later change does not break something unrelated.
 
+## What you get
+
+AI coding agents tend to plan a feature straight from the request. Code Designer makes the agent look at the code first:
+
+1. It maps the codebase with tree-sitter (classes, methods, interfaces, fields) for many languages, and falls back to reading the code where no grammar exists.
+2. It triages each planned edit: no design needed, a light check of what else the edit can break, or a full design.
+3. A full design records every decision with the code that justifies it, the options it rejected, and what the change means for later changes. A gate script checks the citations against the real files, so a pattern without evidence is refused.
+
+A decision record from the test fixtures, for a payment service that switches on the provider name:
+
+```yaml
+id: DR-01
+decision: How to select the payment provider
+evidence:
+  - file: pay/service.py
+    startLine: 3
+    endLine: 8
+    symbol: pay/service.py#PaymentService.charge
+    quote: |
+      if provider == "stripe":
+          return stripe_charge(amount)
+candidate: pattern-strategy
+smell: smell-type-switch
+alternatives:
+  - option: do-nothing
+    cost: keep the if chain; each provider edits two methods
+  - option: pattern-strategy
+    cost: one interface plus one class per provider
+verdict: adopt
+reason: "Same provider switch repeats in charge and refund with 3 branches."
+change_safety: "Adding a provider touches one new class only."
+```
+
+The same design doc lists the blast radius (every place the change can reach, from the structure model and grep) and the spec lines each decision covers.
+
 ## Install
 
 The marketplace manifests are generated into the repository root by `scripts/build.py`. The repository reference below is read from `marketplace.config.json`.
@@ -80,6 +115,9 @@ Brainstorming names writing-plans as the next step and does not know about the d
 - Stale detection needs git history; outside git no plan is reported stale.
 - Swift tree-sitter grammar support is not included yet (deferred); Swift files use the agent-read fallback and the grep checklist.
 - The checklist is grep heuristics, not analysis. The switch-site grep under-reports `.kind` switches on languages without a grammar.
-- Triage thresholds (>= 4 non-test callers, add-case site count) are starting values calibrated in 06-CALIBRATION.md.
+- Triage thresholds (>= 4 non-test callers, add-case site count) are starting values from an internal calibration run, not tuned per project.
 - The agent still chooses the `--edit` declarations, but the gate recomputes reach and verdicts, and the audit subcommand compares declarations with a diff. `signalsSha` alone only detects after-the-fact edits of the Triage block.
-- The reruns of the S0 and S1 validation scenarios wait for the Phase 4 tooling (dependent reruns).
+
+## License
+
+MIT, see [LICENSE](LICENSE).
